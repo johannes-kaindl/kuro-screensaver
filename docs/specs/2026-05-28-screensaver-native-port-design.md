@@ -1,30 +1,17 @@
 # Native Screensaver Port — Design
 
 **Date:** 2026-05-28
+
 **Status:** Implemented. Windows = real `.scr`. **macOS pivoted from `.saver` to a fullscreen `.app`** (see update below).
 
-> **Update 2026-05-28 — macOS `.saver` → fullscreen `.app`.** On-device testing
-> (preview *and* full-screen) confirmed the `.saver` stays gray after boot:
-> WebGL renders but isn't composited in the sandboxed `legacyScreenSaver`
-> process (the `com.apple.WebKit.GPU` process launches fine — it's a host
-> compositing limit, not a sandbox/code bug; the 2D CSS boot does show). Not
-> fixable from our code, and a native fix needs private WebKit flags. Decision:
-> ship macOS as a fullscreen **app** (`native/macos/KuroScreensaverApp/`) that
-> hosts the same WKWebView in a normal app process (WebGL composites there).
-> The `.saver` scaffold stays in `native/macos/KuroScreensaver/` for a possible
-> future native (Metal/SceneKit) rewrite — the only route to a *real* macOS
-> system screen saver with this 3D look.
-**Topic:** Port the standalone browser screensaver to native macOS (`.saver`)
-and Windows (`.scr`) screensavers, offered as downloads.
+> **Update 2026-05-28 — macOS `.saver` → fullscreen `.app`.** On-device testing (preview *and* full-screen) confirmed the `.saver` stays gray after boot: WebGL renders but isn't composited in the sandboxed `legacyScreenSaver` process (the `com.apple.WebKit.GPU` process launches fine — it's a host compositing limit, not a sandbox/code bug; the 2D CSS boot does show). Not fixable from our code, and a native fix needs private WebKit flags. Decision: ship macOS as a fullscreen **app** (`native/macos/KuroScreensaverApp/`) that hosts the same WKWebView in a normal app process (WebGL composites there). The `.saver` scaffold stays in `native/macos/KuroScreensaver/` for a possible future native (Metal/SceneKit) rewrite — the only route to a *real* macOS system screen saver with this 3D look.
+**Topic:** Port the standalone browser screensaver to native macOS (`.saver`) and Windows (`.scr`) screensavers, offered as downloads.
 
 ---
 
 ## Goal
 
-Ship the existing Retro-CRT 3D screensaver as **real OS screensavers** for
-macOS and Windows, downloadable from the project's Codeberg presence. The
-WebGL render engine is reused unchanged — only a thin native WebView host per
-platform plus a dedicated "screensaver mode" web entry are added.
+Ship the existing Retro-CRT 3D screensaver as **real OS screensavers** for macOS and Windows, downloadable from the project's Codeberg presence. The WebGL render engine is reused unchanged — only a thin native WebView host per platform plus a dedicated "screensaver mode" web entry are added.
 
 ## Decisions (ratified with user, 2026-05-28)
 
@@ -41,12 +28,7 @@ platform plus a dedicated "screensaver mode" web entry are added.
 
 ## Approach (chosen)
 
-**Shared web "screensaver mode" + thin native WebView wrappers.** The built
-web app is embedded *inside* each native screensaver and loaded from a local
-file (offline). The native shell loads `screensaver.html`, passes options
-(scene/audio) as URL query params, and does nothing else. Rejected
-alternative: live-URL wrappers (need network while idle, phone home, fail
-offline).
+**Shared web "screensaver mode" + thin native WebView wrappers.** The built web app is embedded *inside* each native screensaver and loaded from a local file (offline). The native shell loads `screensaver.html`, passes options (scene/audio) as URL query params, and does nothing else. Rejected alternative: live-URL wrappers (need network while idle, phone home, fail offline).
 
 ---
 
@@ -65,9 +47,7 @@ A second Vite page, separate from the existing demo landing page:
   - Calls `mountScreensaver({ overrides, … })` then `controller.open({ scene })` immediately (no click gesture).
 - `vite.config.ts` — add `screensaver.html` as a second `rollupOptions.input`. `index.html` stays the demo page.
 
-**The engine itself (`controller.ts`, `engine/`) is not modified** — it already
-supports `open({ scene })`, `autoCycle`, `sound.master`, and even has
-WKWebView/iOS audio-unlock logic (`controller.ts:191`).
+**The engine itself (`controller.ts`, `engine/`) is not modified** — it already supports `open({ scene })`, `autoCycle`, `sound.master`, and even has WKWebView/iOS audio-unlock logic (`controller.ts:191`).
 
 ### 2. macOS `.saver` (requires Xcode — handed to user for the build)
 

@@ -113,6 +113,7 @@ describe('ReactiveWorld arc threatCurve', () => {
 - [ ] **Step 2: Run the tests — the curve tests must FAIL**
 
 Run: `npx vitest run tests/reactive-world.test.ts`
+
 Expected: the additive-invariant test passes (current code uses BAND), but the capping/full/ALARM-cap tests FAIL (the curve is ignored → still BAND stages).
 
 - [ ] **Step 3: Apply the seam**
@@ -135,6 +136,7 @@ with:
 - [ ] **Step 4: Run the tests — all PASS; then the full suite**
 
 Run: `npx vitest run tests/reactive-world.test.ts && npm test && npm run typecheck`
+
 Expected: all green (curve shifts stages; additive invariant holds; pre-existing suite + arc/quantize tests unaffected).
 
 - [ ] **Step 5: Commit**
@@ -209,6 +211,7 @@ describe('arc threatCurve content', () => {
 - [ ] **Step 2: Run it — the flavoured/divergence tests must FAIL** (no arc declares threatCurve yet)
 
 Run: `npx vitest run tests/arc-threatcurve.test.ts`
+
 Expected: the "declare threatCurve" + "divergent endings" tests FAIL; the validation test passes vacuously.
 
 - [ ] **Step 3: Add `threatCurve` to the four arcs in `story-content.json`**
@@ -254,6 +257,7 @@ Add a `"threatCurve"` key to each arc object (alongside `scenes`/`beatTags`). **
 - [ ] **Step 4: Run the test — all PASS; then the full suite**
 
 Run: `npx vitest run tests/arc-threatcurve.test.ts && npm test && npm run typecheck`
+
 Expected: all green. No parity guard hashes the full arcs (verified in Slice 7) → no re-pin.
 
 - [ ] **Step 5: Commit**
@@ -280,5 +284,7 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 ## Self-Review
 
 **Spec coverage:** threatCurve consumption (Task 1) · per-arc content (Task 2) · acceptance "arc threat-curve alters corruption stage" (Task 1 stage tests + Task 2 ending-divergence). Native deferral + Slice-4 independence documented. ✓
+
 **Placeholder scan:** none.
+
 **Type consistency:** seam reads `currentArc?.arc.threatCurve?.[phase] ?? BAND[phase]` matching `arc.ts:27` shape; `steadyStage` fakes match the exact members `ReactiveWorld` touches (`reactive-world.ts:51-138`); band guard `0≤lo≤hi≤1` consistent with `smoothstep`; golden untouched (no re-pin). ✓

@@ -1,6 +1,7 @@
 # Audit: `../kuro/` (Schwester-Ordner `kuro/` im Workspace)
 
 **Datum:** 2026-05-26
+
 **Zweck:** Überblick & Konsolidierungsempfehlungen pro Unterordner.
 
 ## Klassifikation

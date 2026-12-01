@@ -69,6 +69,7 @@ describe('CHATTER SSOT migration parity', () => {
 - [ ] **Step 2: Run the guard against the current literal — it must PASS**
 
 Run: `npx vitest run tests/chatter-parity.test.ts`
+
 Expected: PASS (the pin matches the current literal — this validates the pin before the move).
 
 - [ ] **Step 3: Add the `chatter` section to `story-content.json`**
@@ -155,6 +156,7 @@ Note: the original `import type { LineCategory }` line and the doc comment above
 - [ ] **Step 5: Run typecheck + the guard + full suite — all must PASS (proves byte-true move)**
 
 Run: `npm run typecheck && npx vitest run tests/chatter-parity.test.ts && npm test`
+
 Expected: typecheck clean; the guard still `3913490057233810303n` (byte-identical move proven); all existing tests green.
 
 - [ ] **Step 6: Commit**
@@ -264,6 +266,7 @@ describe('ChatterDirector.fireSceneChange', () => {
 - [ ] **Step 2: Run the tests — they must FAIL**
 
 Run: `npx vitest run tests/scene-chatter.test.ts`
+
 Expected: FAIL — `fireSceneChange`/`has` are not functions, and the `sceneChange*` pools do not exist yet.
 
 - [ ] **Step 3: Add the sceneChange content to `story-content.json`**
@@ -340,6 +343,7 @@ In `src/engine/modes/chatter-director.ts`, add a field and two methods to the cl
 - [ ] **Step 5: Run the tests — they must PASS; then the full gate**
 
 Run: `npx vitest run tests/scene-chatter.test.ts && npm test && npm run typecheck`
+
 Expected: all green (chatter-parity guard still `3913490057233810303n` — sceneChange additions don't disturb the migrated-pools subset).
 
 - [ ] **Step 6: Commit**
@@ -472,6 +476,7 @@ In the `this.engine.bus.subscribe('*', …)` handler (lines ~321-331), add a `sc
 - [ ] **Step 8: Verify — typecheck, build, full suite**
 
 Run: `npm run typecheck && npm run build && npm test`
+
 Expected: typecheck clean; build succeeds; all tests green (including both new test files and the unchanged parity guard). No DOM/keydown test here — the gated-emit is structural, and the chatter logic is covered by Task 2's unit tests.
 
 - [ ] **Step 9: Commit**
@@ -598,6 +603,7 @@ Add the handler near `onCombat` (after line ~210):
 - [ ] **Step 5: Build/compile + native test gate**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: ALL PASS — the native golden is unchanged (sceneChange is user-only; the harness drives no arrow input), parity tests unaffected. If a full app build is available locally: `bash scripts/build-native-app.sh` compiles clean.
 
 - [ ] **Step 6: Commit**
@@ -618,11 +624,13 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Run all web gates**
 
 Run: `npm test && npm run typecheck && npm run build`
+
 Expected: all green — `chatter-parity` (`3913490057233810303n`), `scene-chatter` (content + fireSceneChange behaviour), and the pre-existing suite; typecheck clean; build emits `dist/`.
 
 - [ ] **Step 2: Run native gates**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: ALL PASS (golden + LCG parity unchanged).
 
 - [ ] **Step 3: Confirm the invariants by inspection**

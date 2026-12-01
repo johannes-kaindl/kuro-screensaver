@@ -107,6 +107,7 @@ describe('settings form state (native /c dialog bridge)', () => {
 - [ ] **Step 3: Test laufen lassen — muss fehlschlagen**
 
 Run: `npx vitest run tests/settings-form.test.ts`
+
 Expected: FAIL (`Cannot find module '../src/settings/form-state'`)
 
 - [ ] **Step 4: `src/settings/form-state.ts` implementieren**
@@ -188,6 +189,7 @@ export function buildSaveMessage(s: SettingsFormState): string {
 - [ ] **Step 5: Test laufen lassen — muss grün sein**
 
 Run: `npx vitest run tests/settings-form.test.ts`
+
 Expected: PASS (3 Tests)
 
 - [ ] **Step 6: `settings.html` (Repo-Root) anlegen**
@@ -343,6 +345,7 @@ document.getElementById('app')!.append(
 - [ ] **Step 9: Verifizieren**
 
 Run: `npm run typecheck && npm test && npm run build && ls dist/settings.html`
+
 Expected: alles grün; `dist/settings.html` existiert (damit `bundle-web.sh` sie automatisch mit ins `web/`-Bundle kopiert — das Script entfernt nur `index.html`).
 
 Optional visuell: `npm run dev` → `http://localhost:5173/settings.html` (Save/Cancel loggen in die Konsole).
@@ -1592,6 +1595,7 @@ Expected: zip deutlich unter 5 MB, `.scr` einige hundert KB. (Danach `/tmp/kuro-
 - [ ] **Step 1: Finale Gesamtprüfung auf dem Branch**
 
 Run: `npm run typecheck && npm test && bash scripts/run-native-tests.sh`
+
 Expected: alles grün (Web + macOS-Logiktests unberührt — beweist, dass nur die Windows-Hülle getauscht wurde).
 
 - [ ] **Step 2: Merge nach main**

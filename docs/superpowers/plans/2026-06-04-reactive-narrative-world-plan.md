@@ -1,8 +1,6 @@
 # Reactive Narrative World — Implementation Plan
 
-> Executes the design in `docs/superpowers/specs/2026-06-04-reactive-narrative-world-design.md`.
-> Web-first. Each stage is independently shippable and leaves the world fully working.
-> Verified via forced-phase/threat screenshots (Playwright). Frequent commits.
+> Executes the design in `docs/superpowers/specs/2026-06-04-reactive-narrative-world-design.md`. Web-first. Each stage is independently shippable and leaves the world fully working. Verified via forced-phase/threat screenshots (Playwright). Frequent commits.
 
 **Goal:** the 3D world reacts to the narrative phase (subtle build → dramatic payoff, crash = release).
 

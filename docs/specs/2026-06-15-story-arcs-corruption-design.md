@@ -1,59 +1,29 @@
 # Story Arcs + Corruption (Spec 1) — Design
 
 **Date:** 2026-06-15
-**Status:** **Design ratified + self-reviewed.** All six sections were presented
-section-by-section and confirmed via AskUserQuestion on 2026-06-15 (see *Decisions log*).
-A four-reviewer adversarial self-review (2026-06-15) then corrected several "minimal-change"
-overclaims, stale citations, and gaps; those corrections are folded in below (see *Self-review
-corrections*). Next: user-review, then a writing-plan (`2026-06-15-story-arcs-corruption-plan.md`).
-**Topic:** First spec of the three-part Story-Audio programme (brainstorm log
-`.claude/logs/2026-06-10-story-corruption-brainstorm.md`). Covers **story variability**
-(branching arcs + variable endings + cross-session memory) and **threat-escalating terminal
-corruption**, web (TypeScript) and native (Swift/Metal) as a twin. Spec 2 = mood music;
-Spec 3 = SFX + native audio parity — out of scope here.
+
+**Status:** **Design ratified + self-reviewed.** All six sections were presented section-by-section and confirmed via AskUserQuestion on 2026-06-15 (see *Decisions log*). A four-reviewer adversarial self-review (2026-06-15) then corrected several "minimal-change" overclaims, stale citations, and gaps; those corrections are folded in below (see *Self-review corrections*). Next: user-review, then a writing-plan (`2026-06-15-story-arcs-corruption-plan.md`).
+
+**Topic:** First spec of the three-part Story-Audio programme (brainstorm log `.claude/logs/2026-06-10-story-corruption-brainstorm.md`). Covers **story variability** (branching arcs + variable endings + cross-session memory) and **threat-escalating terminal corruption**, web (TypeScript) and native (Swift/Metal) as a twin. Spec 2 = mood music; Spec 3 = SFX + native audio parity — out of scope here.
 
 ---
 
 ## Context
 
-The terminal narrative is today a **fixed 5-phase machine** with **no memory and no
-variability**: `ROUTINE → INTRUSION → ALARM → PANIC → SILENCE`, ~6–9 min, then a CRT
-crash + a fresh persona, looping forever with an identical plot (`narrative.ts:44-46`
-`NEXT_PHASE`; reset in `silentReset()` `narrative.ts:184`, callback at `:169-172`). Beats
-are drawn **uniformly at random** from per-phase pools with **no filtering** (`pick()`
-`narrative.ts:533-535`; call sites e.g. routine `:308`, intrusion `:331`, alarm `:399`,
-panic `:415`). The native twin mirrors this in `Terminal.swift` (`nextPhase()` `:151-167`).
+The terminal narrative is today a **fixed 5-phase machine** with **no memory and no variability**: `ROUTINE → INTRUSION → ALARM → PANIC → SILENCE`, ~6–9 min, then a CRT crash + a fresh persona, looping forever with an identical plot (`narrative.ts:44-46` `NEXT_PHASE`; reset in `silentReset()` `narrative.ts:184`, callback at `:169-172`). Beats are drawn **uniformly at random** from per-phase pools with **no filtering** (`pick()` `narrative.ts:533-535`; call sites e.g. routine `:308`, intrusion `:331`, alarm `:399`, panic `:415`). The native twin mirrors this in `Terminal.swift` (`nextPhase()` `:151-167`).
 
 Two structural problems motivate the architecture:
 
-1. **No variability.** The goal is "bei jedem Durchlesen spannend" — the plot must branch
-   and end differently across viewings and accrete across sessions.
-2. **The parity trap.** Story *content* is ~100% hand-mirrored across two languages
-   (`script-bank.ts` 464 lines ↔ `Script.swift` 254 lines, plus `dictionary.ts`,
-   `presets.ts` ↔ `Palette.swift`). Every lore line costs a dual edit; silent divergence
-   is the standing risk.
+1. **No variability.** The goal is "bei jedem Durchlesen spannend" — the plot must branch and end differently across viewings and accrete across sessions.
+2. **The parity trap.** Story *content* is ~100% hand-mirrored across two languages (`script-bank.ts` 464 lines ↔ `Script.swift` 254 lines, plus `dictionary.ts`, `presets.ts` ↔ `Palette.swift`). Every lore line costs a dual edit; silent divergence is the standing risk.
 
-Corruption today is **purely cosmetic via text prefixes** — monochrome on both platforms,
-categories are only prefix glyphs (web `hud/index.ts` PREFIX map ~line 568, native
-`Terminal.swift` `prefix()` ~line 131). `threat` (0..1) already flows from `ReactiveWorld`
-(`fx/reactive-world.ts:14-21` BAND; native twin `Renderer.swift:320-341`) but never touches
-text rendering.
+Corruption today is **purely cosmetic via text prefixes** — monochrome on both platforms, categories are only prefix glyphs (web `hud/index.ts` PREFIX map ~line 568, native `Terminal.swift` `prefix()` ~line 131). `threat` (0..1) already flows from `ReactiveWorld` (`fx/reactive-world.ts:14-21` BAND; native twin `Renderer.swift:320-341`) but never touches text rendering.
 
 ## Goal
 
-Ship a twin (web + native) **Arc-Template layer over the existing phase machine** that makes
-the story branch (antagonists, mentor behaviour, pacing, endings), **remember across
-sessions** (variety + a slowly-degrading world), and **corrupt the terminal visually as
-threat escalates** (subtle drift → glyph-salad materialization). Simultaneously **collapse
-story content into a single shared JSON SSOT** so logic stays a deliberate twin while content
-becomes single-source.
+Ship a twin (web + native) **Arc-Template layer over the existing phase machine** that makes the story branch (antagonists, mentor behaviour, pacing, endings), **remember across sessions** (variety + a slowly-degrading world), and **corrupt the terminal visually as threat escalates** (subtle drift → glyph-salad materialization). Simultaneously **collapse story content into a single shared JSON SSOT** so logic stays a deliberate twin while content becomes single-source.
 
-**Non-negotiable invariant:** the change is **additive at the behaviour level**. With no arc
-selected (`arc` undefined / nil) and corruption gated off, the *narrative output* (beat
-sequence, timing, threat curve, persona generation) is identical to today for a given seed.
-This is **enforced by a test** (§6), not just asserted. Note this requires data/interface
-changes (adding optional `tags` to beats, a `pickArc()` helper) that are themselves new code —
-"additive" means *behaviour-preserving when inert*, not *zero diff*.
+**Non-negotiable invariant:** the change is **additive at the behaviour level**. With no arc selected (`arc` undefined / nil) and corruption gated off, the *narrative output* (beat sequence, timing, threat curve, persona generation) is identical to today for a given seed. This is **enforced by a test** (§6), not just asserted. Note this requires data/interface changes (adding optional `tags` to beats, a `pickArc()` helper) that are themselves new code — "additive" means *behaviour-preserving when inert*, not *zero diff*.
 
 ---
 
@@ -93,9 +63,7 @@ interface SceneWeight { scene: FlightSceneId; weight: number; }   // FlightScene
 
 ### 1. Arc-Templates (over the phase machine)
 
-An **Arc-Template** is a thin policy layer the runner consults at the decision moments below.
-It is a **twin** (TS logic in `narrative.ts`, Swift logic in `Terminal.swift`); its **content**
-(the template records) lives in the JSON SSOT.
+An **Arc-Template** is a thin policy layer the runner consults at the decision moments below. It is a **twin** (TS logic in `narrative.ts`, Swift logic in `Terminal.swift`); its **content** (the template records) lives in the JSON SSOT.
 
 **The levers** (verified hook points)
 
@@ -125,16 +93,11 @@ function pickArc<T extends { tags?: string[] }>(pool: T[], arc?: ArcState): T {
 //   exclude wins over include on conflict
 ```
 
-Every direct `pick(POOL)` at the ~20 narrative call sites becomes `pickArc(POOL, this.arc)`.
-This is a mechanical sweep, not a rewrite of `pick()`. Beat interfaces gain an optional
-`tags?: string[]`; existing untagged beats stay eligible for all arcs (back-compat).
+Every direct `pick(POOL)` at the ~20 narrative call sites becomes `pickArc(POOL, this.arc)`. This is a mechanical sweep, not a rewrite of `pick()`. Beat interfaces gain an optional `tags?: string[]`; existing untagged beats stay eligible for all arcs (back-compat).
 
-**Ratified decisions:** ending = **hybrid** (arc default + threat diversion); scope = **full**,
-incl. FilmDirector scene-itinerary + threat-curve; mentor = **arc-overridable**.
+**Ratified decisions:** ending = **hybrid** (arc default + threat diversion); scope = **full**, incl. FilmDirector scene-itinerary + threat-curve; mentor = **arc-overridable**.
 
-**Canonical arc set (5 primary arcs):** `harmonized`, `cold-path`, `karsen` (mentor
-intervention), `wraith` (antagonist takeover), `normal` (rare straight ending). **Plus one
-divert target:** `captured` (reachable via `divertOnThreat`, not a primary arc).
+**Canonical arc set (5 primary arcs):** `harmonized`, `cold-path`, `karsen` (mentor intervention), `wraith` (antagonist takeover), `normal` (rare straight ending). **Plus one divert target:** `captured` (reachable via `divertOnThreat`, not a primary arc).
 
 ```ts
 interface EndingSpec {
@@ -170,30 +133,18 @@ interface ArcState {
 
 **Arc selection & lifecycle** (preserves the additive invariant):
 
-1. Selection happens **inside the `silentReset` callback** (`narrative.ts:169-172`), *after*
-   the blackout + persona regen, *before* `enterPhase('ROUTINE')`. The arc is never visible
-   until a fresh shift has already begun.
-2. `pickArc`-selection over `arcs[]`: weight each candidate by `weight`, then dampen any id
-   present in `story.arcsCompleted` (ring buffer, **N = 3**) so the same arc can't repeat
-   within 3 shifts; pick uniformly among the survivors. Empty/cold history → pure weights.
-3. `ArcState` lives on the runner and **survives `silentReset`** (unlike the persona). It is
-   re-selected each shift; `peakStage` resets to 0 at shift start.
-4. On the first ever shift (no history), selection is deterministic-from-weights so the
-   additive-invariant test can pin a known arc — or pass `arc=undefined` to assert identity.
+1. Selection happens **inside the `silentReset` callback** (`narrative.ts:169-172`), *after* the blackout + persona regen, *before* `enterPhase('ROUTINE')`. The arc is never visible until a fresh shift has already begun.
+2. `pickArc`-selection over `arcs[]`: weight each candidate by `weight`, then dampen any id present in `story.arcsCompleted` (ring buffer, **N = 3**) so the same arc can't repeat within 3 shifts; pick uniformly among the survivors. Empty/cold history → pure weights.
+3. `ArcState` lives on the runner and **survives `silentReset`** (unlike the persona). It is re-selected each shift; `peakStage` resets to 0 at shift start.
+4. On the first ever shift (no history), selection is deterministic-from-weights so the additive-invariant test can pin a known arc — or pass `arc=undefined` to assert identity.
 
-**Ending evaluation (SILENCE):** at the PANIC→SILENCE transition, resolve the ending =
-the first `divertOnThreat` rule whose `atStage ≤ peakStage`, else `ending.default`. The
-resolved `EndingId` selects the SILENCE-phase `farewells`/`lastWords` set (§2) and is recorded
-to `story.endingsReached` (§4) at the force-flush.
+**Ending evaluation (SILENCE):** at the PANIC→SILENCE transition, resolve the ending = the first `divertOnThreat` rule whose `atStage ≤ peakStage`, else `ending.default`. The resolved `EndingId` selects the SILENCE-phase `farewells`/`lastWords` set (§2) and is recorded to `story.endingsReached` (§4) at the force-flush.
 
 ### 2. JSON content SSOT + loader
 
 **Ratified:** one namespaced `story-content.json` + a schema-decode parity test.
 
-**In JSON** = raw **unsubstituted** placeholder strings + category tags + arc templates.
-**In code** (twin): the state machine, `pick()`/`pickArc()`, beat scheduling, persona token
-substitution (`{node}/{hq}/{hqlower}/{sector}/$P` via `typing.ts` / `Terminal.subst()`
-`Swift:140-147`), lore-intensity weights (`dictionary.ts:204-221`), computed preset math.
+**In JSON** = raw **unsubstituted** placeholder strings + category tags + arc templates. **In code** (twin): the state machine, `pick()`/`pickArc()`, beat scheduling, persona token substitution (`{node}/{hq}/{hqlower}/{sector}/$P` via `typing.ts` / `Terminal.subst()` `Swift:140-147`), lore-intensity weights (`dictionary.ts:204-221`), computed preset math.
 
 ```jsonc
 {
@@ -218,33 +169,19 @@ substitution (`{node}/{hq}/{hqlower}/{sector}/$P` via `typing.ts` / `Terminal.su
 
 **Loader plumbing**
 
-- **Web:** `import story from './data/story-content.json'`; `script-bank.ts`/`presets.ts`/
-  `dictionary.ts` become thin typed facades. No tooling change.
-- **Native:** `StoryContent` Codable structs parsed once at app init. **Bundle loading is
-  unproven and must be de-risked FIRST** (zero current resource loads; macOS screensaver
-  bundle paths differ between the `.app` host and any legacy `.saver`). Plan step 0:
-  prototype `Bundle.main.url(forResource:"story-content", withExtension:"json")` in the real
-  `.app`, print `Bundle.main.resourcePath`, confirm it resolves. Add an explicit
-  `mkdir -p "$RES" && cp story-content.json "$RES/"` to `build-native-app.sh` (~after line 35).
-  **Fallback:** if the resource is missing/unparsable, load a small embedded default (or fail
-  loud in dev) — never silently render an empty terminal.
+- **Web:** `import story from './data/story-content.json'`; `script-bank.ts`/`presets.ts`/ `dictionary.ts` become thin typed facades. No tooling change.
+- **Native:** `StoryContent` Codable structs parsed once at app init. **Bundle loading is unproven and must be de-risked FIRST** (zero current resource loads; macOS screensaver bundle paths differ between the `.app` host and any legacy `.saver`). Plan step 0: prototype `Bundle.main.url(forResource:"story-content", withExtension:"json")` in the real `.app`, print `Bundle.main.resourcePath`, confirm it resolves. Add an explicit `mkdir -p "$RES" && cp story-content.json "$RES/"` to `build-native-app.sh` (~after line 35).
+
+  **Fallback:** if the resource is missing/unparsable, load a small embedded default (or fail loud in dev) — never silently render an empty terminal.
 - The Codable infra added here is **reused** by persistence (§4) and the schema test (§6).
 
-**Trade made explicit:** swaps a *high-frequency, easy-to-forget content-divergence* risk for
-a *low-frequency, loud-failure schema-divergence* risk (a mismatched Swift struct crashes or
-silently drops fields). The schema test (§6) makes the failure loud. `null` discipline for
-nullable fields (`followup`) is required for Swift `Optional` Codable.
+**Trade made explicit:** swaps a *high-frequency, easy-to-forget content-divergence* risk for a *low-frequency, loud-failure schema-divergence* risk (a mismatched Swift struct crashes or silently drops fields). The schema test (§6) makes the failure loud. `null` discipline for nullable fields (`followup`) is required for Swift `Optional` Codable.
 
 ### 3. Corruption render layer
 
-**Ratified:** stepped 4-stage curve; katakana atlas pre-bake; per-category tint **threat-gated**;
-**also reduced-motion-gated** (self-review addition).
+**Ratified:** stepped 4-stage curve; katakana atlas pre-bake; per-category tint **threat-gated**; **also reduced-motion-gated** (self-review addition).
 
-**Model:** `threat` (0..1, per-phase, arc-biasable via `threatCurve`) quantizes to
-`corruptionStage` 0–3 = `ArcState.threatStage`. The quantization is a twin, unit-tested for
-bit-parity (§6). **`corruptionStage` is forced to 0 when `calm`/`reducedMotion` is set** — in
-calm mode `threat` is only damped, not zeroed (`reactive-world.ts:124`), so corruption needs
-its **own explicit calm gate**, not reliance on a low threat value.
+**Model:** `threat` (0..1, per-phase, arc-biasable via `threatCurve`) quantizes to `corruptionStage` 0–3 = `ArcState.threatStage`. The quantization is a twin, unit-tested for bit-parity (§6). **`corruptionStage` is forced to 0 when `calm`/`reducedMotion` is set** — in calm mode `threat` is only damped, not zeroed (`reactive-world.ts:124`), so corruption needs its **own explicit calm gate**, not reliance on a low threat value.
 
 | Stage | threat | Web | Native |
 |---|---|---|---|
@@ -253,53 +190,24 @@ its **own explicit calm gate**, not reliance on a low threat value.
 | **2 active** | .40–.70 | category tint clear; ASCII/katakana glyph-salad on intrusion lines during typing; line jitter | full category tint; `charMap` substitution; per-glyph colour variation |
 | **3 aggressive** | >.70 | **materialization from glyph-salad** (line resolves out of random glyphs); own-colour; flicker; coordinated screen glitch | same via per-glyph colour + `charMap` ramp + `GlitchScheduler` |
 
-Both platforms show **per-category tint starting at stage 1** (the gate threshold); the
-texture differs (web text-shadow drift, native glyph-alpha flicker) but the essence is one
-threat-gated implementation. **Per-category corruptibility** (code-side factor, not JSON):
-`LORE`/`QUOTES` corrupt hardest, `CMD`/`STATUS` latest.
+Both platforms show **per-category tint starting at stage 1** (the gate threshold); the texture differs (web text-shadow drift, native glyph-alpha flicker) but the essence is one threat-gated implementation. **Per-category corruptibility** (code-side factor, not JSON): `LORE`/`QUOTES` corrupt hardest, `CMD`/`STATUS` latest.
 
 **Threading `corruptionStage` to the renderers** (the part the first draft undersold):
 
-- **Web:** the narrative/ReactiveWorld already updates per frame; expose `corruptionStage`
-  on the HUD update path and write it as a CSS custom property on the terminal root
-  (`--ks-corrupt: <0..3>`) + `span.dataset.category` + `class="tl cat-<x>"` at line creation
-  (`hud/index.ts:603`). Per-category CSS + corruption colour vars extend `:304-311`.
-  Per-line glitch lives **in the HUD**, not `crt-sim.ts` (screen-global only) — else double
-  artifacts.
-- **Native (multi-layer plumbing, NOT ~10 lines):** `colorFor()` (`Hud.swift:289`) takes no
-  threat today and `renderOverlay()` (`Hud.swift:36`) has no threat parameter. Required:
-  (1) add `corruptionStage: Int` (+ `calm: Bool`) to `renderOverlay()`; (2) pass it from the
-  `Renderer` frame loop; (3) thread it into both `colorFor()` call sites (`Hud.swift:184`,
-  `:260`); (4) rewrite `colorFor()` to `switch(category, stage)` with the stage-0/calm gate
-  so the calm log keeps the deliberate uniform look (`Hud.swift:290-293`).
+- **Web:** the narrative/ReactiveWorld already updates per frame; expose `corruptionStage` on the HUD update path and write it as a CSS custom property on the terminal root (`--ks-corrupt: <0..3>`) + `span.dataset.category` + `class="tl cat-<x>"` at line creation (`hud/index.ts:603`). Per-category CSS + corruption colour vars extend `:304-311`. Per-line glitch lives **in the HUD**, not `crt-sim.ts` (screen-global only) — else double artifacts.
+- **Native (multi-layer plumbing, NOT ~10 lines):** `colorFor()` (`Hud.swift:289`) takes no threat today and `renderOverlay()` (`Hud.swift:36`) has no threat parameter. Required: (1) add `corruptionStage: Int` (+ `calm: Bool`) to `renderOverlay()`; (2) pass it from the `Renderer` frame loop; (3) thread it into both `colorFor()` call sites (`Hud.swift:184`, `:260`); (4) rewrite `colorFor()` to `switch(category, stage)` with the stage-0/calm gate so the calm log keeps the deliberate uniform look (`Hud.swift:290-293`).
 
-**Per-glyph colour (native) is not free.** `TextRenderer.add()` writes **one** colour into
-every vertex of the whole string (`TextRenderer.swift:53-55`). Varying colour *within* a line
-needs one of: (A) a `glyphColors: [SIMD3<Float>]?` (or sparse `[Int: SIMD3]`) parameter that
-the packing loop reads per glyph — extends the call signature but **not** the vertex format
-(colour is already per-vertex); or (B) per-glyph `add()` calls — a perf cliff in the Metal hot
-loop (dozens of draws vs. a few batches). **Plan must prototype (A)** and measure; default to
-(A) with a sparse map so only corrupting lines pay.
+**Per-glyph colour (native) is not free.** `TextRenderer.add()` writes **one** colour into every vertex of the whole string (`TextRenderer.swift:53-55`). Varying colour *within* a line needs one of: (A) a `glyphColors: [SIMD3<Float>]?` (or sparse `[Int: SIMD3]`) parameter that the packing loop reads per glyph — extends the call signature but **not** the vertex format (colour is already per-vertex); or (B) per-glyph `add()` calls — a perf cliff in the Metal hot loop (dozens of draws vs. a few batches). **Plan must prototype (A)** and measure; default to (A) with a sparse map so only corrupting lines pay.
 
-**Materialization is a real feature, not a typewriter tweak.** The web typewriter is
-`span.textContent = prefix + slice(0, ++ci)` (`hud/index.ts:645-654`) — no per-glyph nodes.
-Materialization at stage ≥2 means: per revealed glyph, emit a random "salad" glyph first, then
-resolve to the target over ~150–250 ms. Web implementation = per-glyph inner spans (or a
-char-buffer rewrite) interleaved with the reveal loop; native = `charMap` ramp in the hot
-loop. Treat this as its own plan slice with its own visual sign-off.
+**Materialization is a real feature, not a typewriter tweak.** The web typewriter is `span.textContent = prefix + slice(0, ++ci)` (`hud/index.ts:645-654`) — no per-glyph nodes. Materialization at stage ≥2 means: per revealed glyph, emit a random "salad" glyph first, then resolve to the target over ~150–250 ms. Web implementation = per-glyph inner spans (or a char-buffer rewrite) interleaved with the reveal loop; native = `charMap` ramp in the hot loop. Treat this as its own plan slice with its own visual sign-off.
 
-**Katakana atlas:** `FontAtlas` already bakes some katakana (`FontAtlas.swift:~27`), and the
-Matrix-rain scene uses katakana. **Plan step 0:** audit whether that glyph set is reusable for
-corruption; only bake new slots if corrupted variants are actually needed. Note `uvRect()`
-(`FontAtlas.swift:79`) is a fixed lookup — new glyphs mean new atlas entries.
+**Katakana atlas:** `FontAtlas` already bakes some katakana (`FontAtlas.swift:~27`), and the Matrix-rain scene uses katakana. **Plan step 0:** audit whether that glyph set is reusable for corruption; only bake new slots if corrupted variants are actually needed. Note `uvRect()` (`FontAtlas.swift:79`) is a fixed lookup — new glyphs mean new atlas entries.
 
 ### 4. Persistence / story memory
 
 **Ratified:** depth = **variety + escalation**, both platforms.
 
-A `story` block beside `stats` in `ScreensaverSettings` (`defaults.ts:128-133` +
-`DEFAULT_SCREENSAVER` `:135-214`); `deepMerge` (`persistence.ts:13-26`) makes old saves
-forward-safe automatically.
+A `story` block beside `stats` in `ScreensaverSettings` (`defaults.ts:128-133` + `DEFAULT_SCREENSAVER` `:135-214`); `deepMerge` (`persistence.ts:13-26`) makes old saves forward-safe automatically.
 
 ```ts
 story: {
@@ -312,40 +220,23 @@ story: {
 }
 ```
 
-- **Two independent per-device silos, twins in SHAPE not shared storage.** Web persists to its
-  `localStorage`; native persists to its own `UserDefaults`. They are **not** synced at runtime
-  (no shared store, no cross-device sync) — each platform reads/writes its own copy. "Both
-  platforms together" means *implement both*, so a viewer on either platform gets memory — it
-  does **not** mean one authoritative store. Arc selection is therefore device-local and not
-  cross-platform-deterministic (and need not be — see §6 RNG note).
-- **Native** stores the `story` block as a single JSON blob under `UserDefaults` key
-  `StoryMemory`, encoded/decoded with the Codable infra from §2 (native has no Codable today).
-- **Force-flush ordering** (avoids the 1500 ms debounce, `controller.ts:928-930`): inside the
-  `silentReset` callback, **after** the new arc is selected and the ending recorded, call an
-  explicit non-debounced save (`plugin.saveData()` immediate on web; `UserDefaults` write on
-  native) **before** `enterPhase('ROUTINE')`. Also force-flush on `narrative.stop()`. Sequence:
-  `SILENCE end → onShiftEnd(clearScreen) → [blank] → select arc + record ending → force-flush →
-  enterPhase('ROUTINE')`.
+- **Two independent per-device silos, twins in SHAPE not shared storage.** Web persists to its `localStorage`; native persists to its own `UserDefaults`. They are **not** synced at runtime (no shared store, no cross-device sync) — each platform reads/writes its own copy. "Both platforms together" means *implement both*, so a viewer on either platform gets memory — it does **not** mean one authoritative store. Arc selection is therefore device-local and not cross-platform-deterministic (and need not be — see §6 RNG note).
+- **Native** stores the `story` block as a single JSON blob under `UserDefaults` key `StoryMemory`, encoded/decoded with the Codable infra from §2 (native has no Codable today).
+- **Force-flush ordering** (avoids the 1500 ms debounce, `controller.ts:928-930`): inside the `silentReset` callback, **after** the new arc is selected and the ending recorded, call an explicit non-debounced save (`plugin.saveData()` immediate on web; `UserDefaults` write on native) **before** `enterPhase('ROUTINE')`. Also force-flush on `narrative.stop()`. Sequence: `SILENCE end → onShiftEnd(clearScreen) → [blank] → select arc + record ending → force-flush → enterPhase('ROUTINE')`.
 - `threat`/stage stored **quantized** (0–3), never float → no round-trip divergence.
 
 ### 5. World→Story events + ←/→ course-correction
 
 **Ratified:** parity-fix + reactive chatter, **no** recklessness machinery.
 
-**Context limit (honest):** in the true idle macOS saver any key dismisses (OS behaviour).
-←/→ steering is meaningful only in **active-watch contexts** — preview pane, browser tab,
-windowed/dev, film-browse (the `sceneHotkeyEnabled` modes). A *touch*, not a pillar.
+**Context limit (honest):** in the true idle macOS saver any key dismisses (OS behaviour). ←/→ steering is meaningful only in **active-watch contexts** — preview pane, browser tab, windowed/dev, film-browse (the `sceneHotkeyEnabled` modes). A *touch*, not a pillar.
 
 **Baseline (the parity fix — really a bug fix):**
 
-1. **NEW** `'sceneChange'` variant added to `FlightEventKind` (`bus.ts:5-10`); `dir: -1|0|+1`
-   in `FlightEvent` (`:12-18`). (Not present today.)
-2. **Web:** bind ArrowLeft/Right in `handleLiveHotkey` (`controller.ts:762-801`) → `cycleScene()`;
-   emit `bus.emit({kind:'sceneChange',dir})` in `switchScene`/`cycleScene` (`:804-829/:852`).
-3. **Native:** `bus.emit(.sceneChange)` in `Renderer.cycleScene` (`Renderer.swift:154-167`)
-   before `onFilmPhase`.
-4. **Content:** add `sceneChange` (+ optional per-phase variants) to CHATTER both sides
-   (`chatter-bank.ts:22-68` / `Chatter.swift:16-62`) — free parity via the SSOT.
+1. **NEW** `'sceneChange'` variant added to `FlightEventKind` (`bus.ts:5-10`); `dir: -1|0|+1` in `FlightEvent` (`:12-18`). (Not present today.)
+2. **Web:** bind ArrowLeft/Right in `handleLiveHotkey` (`controller.ts:762-801`) → `cycleScene()`; emit `bus.emit({kind:'sceneChange',dir})` in `switchScene`/`cycleScene` (`:804-829/:852`).
+3. **Native:** `bus.emit(.sceneChange)` in `Renderer.cycleScene` (`Renderer.swift:154-167`) before `onFilmPhase`.
+4. **Content:** add `sceneChange` (+ optional per-phase variants) to CHATTER both sides (`chatter-bank.ts:22-68` / `Chatter.swift:16-62`) — free parity via the SSOT.
 5. **Reduced-motion:** sceneChange chatter respects the same calm gate as other reactive FX.
 
 `divertOnRecklessness` / `ArcState.recklessness` remain reserved but inert in Spec 1.
@@ -354,37 +245,20 @@ windowed/dev, film-browse (the `sceneHotkeyEnabled` modes). A *touch*, not a pil
 
 **Ratified:** persona-typing parity is **in Spec 1**.
 
-**Native persona-typing twin:** port `TraitProfile` + `profileFor()` + `phaseModulate()`
-(`persona.ts:52-120`) to Swift so the native operator hesitates/typos/abandons, escalating with
-phase. Wire it where cps is computed (`Terminal.swift:177`): call `profileFor(persona.trait)`
-at persona creation, `phaseModulate()` on each `enterPhase`, recompute the modulated cps
-**before** running beats. Mind native's `phaseSpeed()` SILENCE multiplier so post-PANIC rhythm
-matches web.
+**Native persona-typing twin:** port `TraitProfile` + `profileFor()` + `phaseModulate()` (`persona.ts:52-120`) to Swift so the native operator hesitates/typos/abandons, escalating with phase. Wire it where cps is computed (`Terminal.swift:177`): call `profileFor(persona.trait)` at persona creation, `phaseModulate()` on each `enterPhase`, recompute the modulated cps **before** running beats. Mind native's `phaseSpeed()` SILENCE multiplier so post-PANIC rhythm matches web.
 
-**Latent parity fix (do before arc work):** native foreshadow lead is hardcoded `- 6`
-(`Terminal.swift:60`), web scales it `6000 * durationScale` (`narrative.ts:157`). Give the
-native `Terminal` a `durationScale` and use `phaseEndsAt - 6 * durationScale`.
+**Latent parity fix (do before arc work):** native foreshadow lead is hardcoded `- 6` (`Terminal.swift:60`), web scales it `6000 * durationScale` (`narrative.ts:157`). Give the native `Terminal` a `durationScale` and use `phaseEndsAt - 6 * durationScale`.
 
 **Test strategy** (extends `scripts/run-native-tests.sh`, already in CI):
 
-1. **Additive-invariant** — same seed, `arc=undefined` + corruption off ⇒ beat sequence,
-   timing, threat curve, persona generation byte-identical to pre-change, both platforms.
-2. **Schema-decode** — decode `story-content.json` into the Codable structs; assert section
-   counts/keys against a manifest → schema drift fails loud in CI.
-3. **Arc-logic parity (LCG)** — seed both platforms identically with `arcsCompleted=[]`,
-   `layerCounter=0` (ring buffer frozen) ⇒ identical arc selection, `pickArc` filtering,
-   phase routing. (LCG cores are bit-identical; `freshSeed()` differs web vs native, so tests
-   pin an explicit seed rather than relying on fresh seeding.)
-4. **corruptionStage(threat) parity** — stepped quantization bit-identical; calm/reduced-motion
-   forces stage 0 on both.
-5. **Ending determinism** — `(arc, peakStage) → EndingId` deterministic; `divertOnThreat`
-   covered at several peak timings.
-6. **Beat-tag filter parity** — `arcAllows()` truth table identical both sides (include/exclude,
-   empty, untagged).
-7. **Foreshadow parity** — same seed + `durationScale=0.1` ⇒ foreshadow fires at identical
-   elapsed phase % both sides.
-8. **Persistence forward-compat** — `deepMerge` unit (old save w/o `story` → defaults); native
-   missing `StoryMemory` key → default; arc survives a process kill mid-`silentReset`.
+1. **Additive-invariant** — same seed, `arc=undefined` + corruption off ⇒ beat sequence, timing, threat curve, persona generation byte-identical to pre-change, both platforms.
+2. **Schema-decode** — decode `story-content.json` into the Codable structs; assert section counts/keys against a manifest → schema drift fails loud in CI.
+3. **Arc-logic parity (LCG)** — seed both platforms identically with `arcsCompleted=[]`, `layerCounter=0` (ring buffer frozen) ⇒ identical arc selection, `pickArc` filtering, phase routing. (LCG cores are bit-identical; `freshSeed()` differs web vs native, so tests pin an explicit seed rather than relying on fresh seeding.)
+4. **corruptionStage(threat) parity** — stepped quantization bit-identical; calm/reduced-motion forces stage 0 on both.
+5. **Ending determinism** — `(arc, peakStage) → EndingId` deterministic; `divertOnThreat` covered at several peak timings.
+6. **Beat-tag filter parity** — `arcAllows()` truth table identical both sides (include/exclude, empty, untagged).
+7. **Foreshadow parity** — same seed + `durationScale=0.1` ⇒ foreshadow fires at identical elapsed phase % both sides.
+8. **Persistence forward-compat** — `deepMerge` unit (old save w/o `story` → defaults); native missing `StoryMemory` key → default; arc survives a process kill mid-`silentReset`.
 9. **Web visual** — extend `node scripts/verify-crt.mjs` to snapshot corruption stages 0–3.
 10. **Native visual** — Johannes on-device (katakana atlas + tint only judgeable on-device).
 
@@ -401,21 +275,15 @@ native `Terminal` a `durationScale` and use `phaseEndsAt - 6 * durationScale`.
 
 ## Risks (with mitigations)
 
-- **Bundle resource loading unproven (native)** — *prototype FIRST* (§2 plan step 0) before any
-  JSON migration; keep an embedded fallback.
-- **Per-glyph colour / materialization hot-loop cost (native)** — prototype the sparse
-  `glyphColors` path and measure draw-call count before committing the corruption render slice.
+- **Bundle resource loading unproven (native)** — *prototype FIRST* (§2 plan step 0) before any JSON migration; keep an embedded fallback.
+- **Per-glyph colour / materialization hot-loop cost (native)** — prototype the sparse `glyphColors` path and measure draw-call count before committing the corruption render slice.
 - **Schema divergence** (Swift Codable vs JSON) — schema-decode test + `null` discipline.
-- **Twin logic drift** — arc/corruption/persona logic is duplicated by design; LCG + truth-table
-  parity tests guard it.
+- **Twin logic drift** — arc/corruption/persona logic is duplicated by design; LCG + truth-table parity tests guard it.
 - **Latent foreshadow bug** — fixed up front (§6) so arc phase-deviation doesn't inherit desync.
 - **Reduced-motion** — corruption + sceneChange chatter explicitly calm-gated; a11y test in §6/9.
-- **Reversing the deliberate uniform-glow decision** (`Hud.swift:290-293`) — threat+calm-gated so
-  the calm log is unchanged; final call on-device.
+- **Reversing the deliberate uniform-glow decision** (`Hud.swift:290-293`) — threat+calm-gated so the calm log is unchanged; final call on-device.
 - **Debounce data loss** — force-flush ordering in §4.
-- **Scope:** Spec 1 is large (arcs + JSON migration + corruption incl. atlas + materialization +
-  persistence + ←/→ + typing parity + foreshadow fix). The writing-plan must sequence it into
-  independently shippable slices, each verifying the additive invariant.
+- **Scope:** Spec 1 is large (arcs + JSON migration + corruption incl. atlas + materialization + persistence + ←/→ + typing parity + foreshadow fix). The writing-plan must sequence it into independently shippable slices, each verifying the additive invariant.
 
 ## Decisions log (2026-06-15, AskUserQuestion)
 
@@ -433,14 +301,11 @@ native `Terminal` a `durationScale` and use `phaseEndsAt - 6 * durationScale`.
 ## Self-review corrections (2026-06-15, 4 adversarial reviewers)
 
 - Native per-line tint is **multi-layer plumbing** (renderOverlay→colorFor callers), not ~10 lines.
-- Native per-glyph colour is **one-colour-per-`add()`-call** today; intra-line variation needs a
-  `glyphColors` param (prototype + measure), it is not "free".
+- Native per-glyph colour is **one-colour-per-`add()`-call** today; intra-line variation needs a `glyphColors` param (prototype + measure), it is not "free".
 - Web materialization is a **rewrite** of the `textContent` typewriter, not an additive tweak.
 - **Bundle resource loading is unproven** — prototype-first, with fallback.
-- `pick()` "untouched" clarified: a `pickArc()` helper wraps it at **~20 call sites**; beats gain
-  optional `tags`; "additive" = behaviour-preserving when inert (test-enforced), not zero-diff.
-- Added missing types (`Phase`, `SceneWeight`), beat-tag filter semantics, ring-buffer **N=3**,
-  arc-selection sequence, SILENCE ending evaluation (peakStage), web threat→HUD threading.
+- `pick()` "untouched" clarified: a `pickArc()` helper wraps it at **~20 call sites**; beats gain optional `tags`; "additive" = behaviour-preserving when inert (test-enforced), not zero-diff.
+- Added missing types (`Phase`, `SceneWeight`), beat-tag filter semantics, ring-buffer **N=3**, arc-selection sequence, SILENCE ending evaluation (peakStage), web threat→HUD threading.
 - Added **reduced-motion gating** of corruption + chatter (threat is only damped, not zeroed).
 - Clarified persistence **silos** (per-device, not shared) + force-flush ordering.
 - Surfaced the **latent native foreshadow durationScale bug**; fix scheduled before arc work.

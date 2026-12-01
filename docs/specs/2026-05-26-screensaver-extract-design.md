@@ -1,8 +1,11 @@
 # Screensaver-Extract Design — animation/
 
 **Datum:** 2026-05-26
+
 **Status:** Approved (mündlich), in Umsetzung
+
 **Quelle:** `kuro-companion` Obsidian-Plugin (Source liegt in `kuro-theme-settings/src/screensaver/`)
+
 **Ziel:** Standalone Vite/TS-Projekt; Engine bleibt rückführbar ins Plugin.
 
 ## Motivation

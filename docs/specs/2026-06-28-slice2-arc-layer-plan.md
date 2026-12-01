@@ -473,8 +473,7 @@ In `scheduleTransition` replace the two `NEXT_PHASE[this.phase]` reads (lines 16
   - `:377` `pick(HQ_ESCALATION_DRAFTS)`, `:385` `pick(HQ_NON_RESPONSES)`, `:391` `pick(REACTIONS_ALARM)`, `:395` `pick(REACTIONS_ALARM_RESP)`, `:401` `pick(INTRUSIONS_QUOTES)`
   - `:417` `pick(PANIC_DRAFTS)`, `:425` `pick(SYSTEM_FINAL)`, `:429` `pick(REACTIONS_PANIC)`, `:433` `pick(REACTIONS_PANIC_RESP)`, `:441` `pick(INTRUSIONS_QUOTES)`
   - In `beatMentor` (`:258`) the exchange pick uses `Math.floor(Math.random()*pool.length)` directly — leave as is (not a `pick()` call; mentor pool is phase-filtered already).
-  - `beatSilence` picks are handled in Task 5.
-  (`pickArc(pool, undefined)` is RNG-identical to `pick(pool)` — Task 1 proved it — so with `this.arc` undefined this sweep changes nothing.)
+  - `beatSilence` picks are handled in Task 5. (`pickArc(pool, undefined)` is RNG-identical to `pick(pool)` — Task 1 proved it — so with `this.arc` undefined this sweep changes nothing.)
 
 - [ ] **Step 6: Run, expect PASS** — `npm test && npm run typecheck && npm run build`. The existing suite stays green; `arc.test.ts` still green; no behaviour change (arc undefined throughout — selection lands in Task 5). Native untouched.
 

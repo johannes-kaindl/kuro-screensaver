@@ -134,40 +134,18 @@ The point: capture the exact line stream the narrative produces for a fixed seed
 
 ## Slice 1 — JSON content SSOT
 
-> **Discovery (2026-06-15, during execution):** This slice is **NOT a verbatim move** on
-> the web side. `RoutineBeat.cmd` is `string | ((p: OperatorPersona) => string)`
-> (`script-bank.ts:16-18`) — several beats are **functions** that template `{node}/{hq}/…`
-> via JS. They cannot serialize to JSON. Native already stores the **token-string** form
-> (`Script.swift` + `Terminal.subst()`). Worse, the substitution models are **asymmetric**:
-> web resolves cmd tokens via the functions and only `replace('$P', …)` on resp
-> (`narrative.ts:309-318`), while native applies `subst()` (all tokens) to **every** line.
-> They agree today only because resp strings happen to contain no `{…}` tokens.
+> **Discovery (2026-06-15, during execution):** This slice is **NOT a verbatim move** on the web side. `RoutineBeat.cmd` is `string | ((p: OperatorPersona) => string)` (`script-bank.ts:16-18`) — several beats are **functions** that template `{node}/{hq}/…` via JS. They cannot serialize to JSON. Native already stores the **token-string** form (`Script.swift` + `Terminal.subst()`). Worse, the substitution models are **asymmetric**: web resolves cmd tokens via the functions and only `replace('$P', …)` on resp (`narrative.ts:309-318`), while native applies `subst()` (all tokens) to **every** line. They agree today only because resp strings happen to contain no `{…}` tokens.
 >
-> **Revised approach:** the JSON stores token strings (native's form). Web gains a
-> `subst(persona, str)` twin of `Terminal.subst()` and applies it where it currently calls
-> the cmd function / `$P`-replaces (localized to `beatRoutine`, `narrative.ts:308-319`).
-> **Parity guard (write FIRST):** for a fixed-seed persona, hash the resolved cmd+resp
-> strings of every `ROUTINE_BEATS` entry via the *current* function logic, pin the hash;
-> after the token+`subst` migration the hash must be byte-identical. Other pools
-> (HQ/INTRUSIONS/REACTIONS/HESITATIONS/DRAFTS/FAREWELLS/MENTOR/SCENE/COMBAT) are plain
-> strings — verbatim. `genHash`/`foreshadowLine`/`arrivalLine`/`combatLine` stay code-side.
+> **Revised approach:** the JSON stores token strings (native's form). Web gains a `subst(persona, str)` twin of `Terminal.subst()` and applies it where it currently calls the cmd function / `$P`-replaces (localized to `beatRoutine`, `narrative.ts:308-319`).
 >
-> **Native 1.3 has an on-device dependency:** `Bundle.main` resource loading is unproven
-> (zero current resource loads). Step 1 of Task 1.3 is Johannes' on-device confirmation.
+> **Parity guard (write FIRST):** for a fixed-seed persona, hash the resolved cmd+resp strings of every `ROUTINE_BEATS` entry via the *current* function logic, pin the hash; after the token+`subst` migration the hash must be byte-identical. Other pools (HQ/INTRUSIONS/REACTIONS/HESITATIONS/DRAFTS/FAREWELLS/MENTOR/SCENE/COMBAT) are plain strings — verbatim. `genHash`/`foreshadowLine`/`arrivalLine`/`combatLine` stay code-side.
+>
+> **Native 1.3 has an on-device dependency:** `Bundle.main` resource loading is unproven (zero current resource loads). Step 1 of Task 1.3 is Johannes' on-device confirmation.
 >
 > **Discovery (2026-06-25, Slice 1b — presets+dict move, 5-lens adversarial review):**
-> - `presets` is stored as an **ordered ARRAY of `{ id, ...fields }`** (per design §2),
->   NOT an object-keyed-by-id. This matches the native `Palette.swift` ordered
->   `[ColorPreset]` (id + `presets[3]` default), so 1.3 decodes straight into it; a JSON
->   object would decode to an unordered Swift `[String:ColorPreset]` and scramble the
->   swatch/dropdown order. The web facade strips `id` on rebuild → `PRESETS` byte-identical.
-> - **No `story-content.ts` typed facade** was created (Task 1.1/1.2 listed it) — dropped,
->   consistent with shipped 1a: facades `import story from './story-content.json'` + `as`.
-> - **1.3 decoder notes:** `commandSessions[].resp` is heterogeneous (`string | {cat,text}`)
->   → needs a custom `Decodable` `RespItem` enum (string-first fallthrough) + an
->   uppercase-`cat`→`Cat` mapper (no uniform-object precedent in `beats`). `boot.headers`
->   is one **string** per scene (not an array) → `[String:String]`. `Palette.swift` only
->   consumes `darkAccent.color`→`accentHex` (UInt32) and drops `lightAccent`/`rgb`.
+> - `presets` is stored as an **ordered ARRAY of `{ id, ...fields }`** (per design §2), NOT an object-keyed-by-id. This matches the native `Palette.swift` ordered `[ColorPreset]` (id + `presets[3]` default), so 1.3 decodes straight into it; a JSON object would decode to an unordered Swift `[String:ColorPreset]` and scramble the swatch/dropdown order. The web facade strips `id` on rebuild → `PRESETS` byte-identical.
+> - **No `story-content.ts` typed facade** was created (Task 1.1/1.2 listed it) — dropped, consistent with shipped 1a: facades `import story from './story-content.json'` + `as`.
+> - **1.3 decoder notes:** `commandSessions[].resp` is heterogeneous (`string | {cat,text}`) → needs a custom `Decodable` `RespItem` enum (string-first fallthrough) + an uppercase-`cat`→`Cat` mapper (no uniform-object precedent in `beats`). `boot.headers` is one **string** per scene (not an array) → `[String:String]`. `Palette.swift` only consumes `darkAccent.color`→`accentHex` (UInt32) and drops `lightAccent`/`rgb`.
 
 ### Task 1.1: Define `StoryContent` TS types + extract content to JSON
 

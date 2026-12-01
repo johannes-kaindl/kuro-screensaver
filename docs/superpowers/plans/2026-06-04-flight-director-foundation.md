@@ -85,6 +85,7 @@ export class EventBus {
 - [ ] **Step 2: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS (no errors).
 
 - [ ] **Step 3: Commit**
@@ -181,6 +182,7 @@ export class FlightDirector {
 - [ ] **Step 2: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 - [ ] **Step 3: Commit**
@@ -210,6 +212,7 @@ In `SceneCtx`, after the `storm?: () => number;` line, add:
 - [ ] **Step 2: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 ---
@@ -280,6 +283,7 @@ Leave the now-unused `_hesT0` / `_hesDur` fields removed if the typecheck flags 
 - [ ] **Step 6: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 - [ ] **Step 7: Commit**
@@ -361,6 +365,7 @@ In `dispose()`, add `this.envelopes = [];` so disabling REACT returns the world 
 - [ ] **Step 5: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
@@ -414,6 +419,7 @@ In each of `terrain.ts`, `city.ts`, `void.ts`, replace the `SPEED_VALUES[setting
 - [ ] **Step 4: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -444,6 +450,7 @@ Use the existing reference to the running engine/conductor in this file; if the 
 - [ ] **Step 2: Typecheck**
 
 Run: `npm run typecheck`
+
 Expected: PASS.
 
 - [ ] **Step 3: Commit**
@@ -464,22 +471,22 @@ Run: `npm run dev` (leave running on :5173).
 - [ ] **Step 2: Screenshot intrusion + rift before/after**
 
 Run: `THREAT=0.3 node scripts/verify-crt.mjs "rift:phosphor" "void:phosphor"`
+
 Then with an event: `node scripts/verify-crt.mjs "void:phosphor"` after appending `?event=intrusion` (or set via the harness).
+
 Expected: rift barrel-roll and the intrusion lateral-steadying look identical to the pre-change build (compare against a screenshot taken from `main`). No snaps, no drift.
 
 - [ ] **Step 3: Host-boundary check**
 
 Run: `! grep -rn "from 'obsidian'" src/engine/`
+
 Expected: no matches (the new `modes/` and `events/` files must not import obsidian).
 
 ---
 
 ## PHASE 2 — Native parity
 
-> Each native task MIRRORS the web change of the same name. Before editing, read the
-> target Swift file region to anchor the edit; the web implementation above is the
-> spec-of-record. Keep field names / math identical so the files diff cleanly. Honour:
-> autoreleasepool (no per-frame leaks), single-thread (no async), single-writer fog/bloom.
+> Each native task MIRRORS the web change of the same name. Before editing, read the target Swift file region to anchor the edit; the web implementation above is the spec-of-record. Keep field names / math identical so the files diff cleanly. Honour: autoreleasepool (no per-frame leaks), single-thread (no async), single-writer fog/bloom.
 
 ### Task 9: EventBus.swift
 
@@ -507,6 +514,7 @@ private extension FlightEventKind { var idx: Int { self == .intrusion ? 0 : 1 } 
 - [ ] **Step 2: Build the renderer (compile check)**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: builds (tests still pass — nothing references the bus yet).
 
 - [ ] **Step 3: Commit**
@@ -528,6 +536,7 @@ git commit -m "feat(native): EventBus mirror"
 - [ ] **Step 2: Build**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: builds.
 
 - [ ] **Step 3: Commit**
@@ -549,6 +558,7 @@ git commit -m "feat(native): FlightDirector mirror"
 - [ ] **Step 3: Build + run tests**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: PASS.
 
 - [ ] **Step 4: Commit**
@@ -601,6 +611,7 @@ do {
 - [ ] **Step 3: Run**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: PASS (all checks `ok`).
 
 - [ ] **Step 4: Commit**

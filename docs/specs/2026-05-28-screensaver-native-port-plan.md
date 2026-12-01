@@ -1,6 +1,7 @@
 # Native Screensaver Port — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans or subagent-driven-development. Steps use checkbox (`- [ ]`) syntax for tracking.
+>
 > **Verification convention:** This repo has no test framework (AGENTS.md). "Verify" = `npm run typecheck` + `npm run build` succeed (web), or `dotnet publish` succeeds (Windows). Visual/activation checks are called out where a machine is required.
 
 **Goal:** Ship the browser screensaver as native macOS `.saver` and Windows `.scr` downloads via thin WebView wrappers around a shared screensaver-mode web entry.

@@ -2,33 +2,19 @@
 
 **Status:** approved design (2026-06-04), pending spec review → implementation plan.
 
-**Goal:** Couple the 3D world to the operator-under-attack narrative so the
-environment reacts to the shift's escalation (`ROUTINE → INTRUSION → ALARM → PANIC
-→ SILENCE`). Today the terminal story and the 3D world run independently; this makes
-them one system.
+**Goal:** Couple the 3D world to the operator-under-attack narrative so the environment reacts to the shift's escalation (`ROUTINE → INTRUSION → ALARM → PANIC → SILENCE`). Today the terminal story and the 3D world run independently; this makes them one system.
 
-**North star (chosen):** *subtle build → dramatic payoff.* Early phases are barely
-perceptible (felt, not noticed); the world visibly tightens toward PANIC; the
-existing CRT **crash** is the release that resets everything for the next shift.
+**North star (chosen):** *subtle build → dramatic payoff.* Early phases are barely perceptible (felt, not noticed); the world visibly tightens toward PANIC; the existing CRT **crash** is the release that resets everything for the next shift.
 
-**Platform:** web first (fast visual tuning), native (`KuroNativeSaver`) as a
-follow-up port. Both already have the phase machine (web `NarrativeRunner`, native
-`Terminal.phase`).
+**Platform:** web first (fast visual tuning), native (`KuroNativeSaver`) as a follow-up port. Both already have the phase machine (web `NarrativeRunner`, native `Terminal.phase`).
 
 ---
 
 ## 1. Architecture — a `ReactiveWorld` conductor
 
-A single coordinator owns (a) the continuous **threat** signal and (b) the per-frame
-mapping of threat → every subsystem. Chosen over scattering setters through the
-controller, or pushing a runtime value into `settings`, because all the tuning lives
-in one place (critical for shaping the subtle curve), it is testable in isolation, and
-it ports cleanly to native as a mirror `ReactiveWorld.swift`.
+A single coordinator owns (a) the continuous **threat** signal and (b) the per-frame mapping of threat → every subsystem. Chosen over scattering setters through the controller, or pushing a runtime value into `settings`, because all the tuning lives in one place (critical for shaping the subtle curve), it is testable in isolation, and it ports cleanly to native as a mirror `ReactiveWorld.swift`.
 
-**Web placement:** `src/engine/fx/reactive-world.ts`. The controller constructs it in
-`open()` with references to `{ engine, narrative, settings }` (the HUD is not needed —
-the terminal already renders the story). It is driven by a single frame hook the
-engine exposes (one clock, frame-synced).
+**Web placement:** `src/engine/fx/reactive-world.ts`. The controller constructs it in `open()` with references to `{ engine, narrative, settings }` (the HUD is not needed — the terminal already renders the story). It is driven by a single frame hook the engine exposes (one clock, frame-synced).
 
 **Data flow (per frame):**
 ```
@@ -39,9 +25,7 @@ engine.tick(t, dt):
   camera hesitation envelope        // ③ engine applies the active hesitation brake
   composer.render()
 ```
-`reactiveWorld.update` runs FIRST so the threat it computes is available to the scene
-updater the same frame. Camera hesitation is applied by the engine (where the camera
-lives), triggered by `reactiveWorld` on intrusion events.
+`reactiveWorld.update` runs FIRST so the threat it computes is available to the scene updater the same frame. Camera hesitation is applied by the engine (where the camera lives), triggered by `reactiveWorld` on intrusion events.
 
 **Engine API additions (web):**
 - `engine.onFrame: ((t, dt) => void) | null` — called at the top of the tick. ReactiveWorld registers here.
@@ -52,8 +36,7 @@ lives), triggered by `reactiveWorld` on intrusion events.
 - `engine.setBloomThreat(mult: number)` — multiplier on the base bloom strength.
 - `engine.setEnemyFraction(f: number)` — Stage 2; drives the enemy-colour crossfade.
 
-**SceneCtx additions:** `threat?: () => number` and `storm?: () => number` thunks (read
-`engine.threat`/`engine.storm` live, without coupling scenes to the whole engine).
+**SceneCtx additions:** `threat?: () => number` and `storm?: () => number` thunks (read `engine.threat`/`engine.storm` live, without coupling scenes to the whole engine).
 
 **Narrative API additions (web, `NarrativeRunner`):**
 - `get phase(): Phase` — current phase (already internal).
@@ -87,8 +70,7 @@ Continuous, not stepped — the key to "subtle → dramatic".
 
 ## 3. The four reactions (threat → params)
 
-All compose ADDITIVELY/MULTIPLICATIVELY on top of the user's settings — never overwrite
-a base value. Numbers below are starting points, tuned via forced-phase screenshots (§6).
+All compose ADDITIVELY/MULTIPLICATIVELY on top of the user's settings — never overwrite a base value. Numbers below are starting points, tuned via forced-phase screenshots (§6).
 
 | Reaction | Mapping | Compose rule |
 |---|---|---|

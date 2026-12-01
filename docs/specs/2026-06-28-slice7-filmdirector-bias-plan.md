@@ -126,6 +126,7 @@ describe('FilmDirector arc bias', () => {
 - [ ] **Step 2: Run the tests — they must FAIL**
 
 Run: `npx vitest run tests/film-director.test.ts`
+
 Expected: FAIL — `sceneAt` does not accept a 4th arg / arc bias not implemented (the bias + off-list tests fail; the invariant test may pass coincidentally on the current code but the arc-arg calls are type/runtime errors).
 
 - [ ] **Step 3: Implement the arc-biased `sceneAt`**
@@ -194,6 +195,7 @@ export class FilmDirector {
 - [ ] **Step 4: Run the tests — they must PASS; then the full suite**
 
 Run: `npx vitest run tests/film-director.test.ts && npm test && npm run typecheck`
+
 Expected: all green (additive invariant matches oracle; distribution + off-list + anti-repeat pass).
 
 - [ ] **Step 5: Commit**
@@ -256,6 +258,7 @@ describe('arc scenes content', () => {
 - [ ] **Step 2: Run it — the second test must FAIL** (no arc declares `scenes` yet)
 
 Run: `npx vitest run tests/arc-scenes.test.ts`
+
 Expected: the "flavoured arcs declare scenes" test FAILS; the validation test passes vacuously.
 
 - [ ] **Step 3: Add `scenes` to the four arcs in `story-content.json`**
@@ -303,6 +306,7 @@ For each arc object in the `arcs` array, add a `"scenes"` key (alongside `phaseR
 - [ ] **Step 4: Run the test — it must PASS; then the full suite**
 
 Run: `npx vitest run tests/arc-scenes.test.ts && npm test && npm run typecheck`
+
 Expected: all green. Verified: no guard hashes the full arcs export (`script-bank-parity` hashes `routineStream()`/`plainPools()`; `arc-content` checks ids/structure only) — so adding `scenes` trips nothing and needs no re-pin.
 
 - [ ] **Step 5: Commit**
@@ -352,6 +356,7 @@ Line ~867 (`foreshadowFor`):
 - [ ] **Step 3: Verify — typecheck, build, full suite**
 
 Run: `npm run typecheck && npm run build && npm test`
+
 Expected: typecheck clean (the getter + 4th arg type correctly); build succeeds; all tests green. No new DOM test — the wiring is thin; the biasing logic is covered by Task 1's unit tests, and the accessor is a one-line passthrough.
 
 - [ ] **Step 4: Commit**
@@ -372,11 +377,13 @@ Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>"
 - [ ] **Step 1: Web gates**
 
 Run: `npm test && npm run typecheck && npm run build`
+
 Expected: all green — `film-director` (invariant + bias), `arc-scenes` (content validation), and the pre-existing suite; typecheck clean; build emits `dist/`.
 
 - [ ] **Step 2: Native untouched — confirm no incidental breakage**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: ALL PASS — FilmDirector determinism + golden hash `15657498981793719251` unchanged (native code not modified this slice).
 
 - [ ] **Step 3: Confirm invariants by inspection**

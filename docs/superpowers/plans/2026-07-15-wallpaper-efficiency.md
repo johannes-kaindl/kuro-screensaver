@@ -70,15 +70,12 @@ Datei als `scripts/measure-wallpaper.sh` anlegen, dann: `chmod +x scripts/measur
 - [ ] **Step 2: Baseline-CPU-Messung laufen lassen**
 
 Run: `bash scripts/measure-wallpaper.sh 60`
+
 Expected: eine Zeile wie `CPU avg 12.3%  max 18.0%  (n=60)` — Werte in `.claude/logs/2026-07-15-wallpaper-messungen.md` notieren (Abschnitt „Baseline"). Hinweis: `--scene terrain --preset toxic-haze` fixiert die Last; das Kommando für Johannes' powermetrics-Lauf ebenfalls ins Log kopieren.
 
 - [ ] **Step 3: Golden-Baseline rendern + Hashes sichern**
 
-> **Determinismus-Pins (Befund 2026-07-15):** Der Harness ist ohne sie NICHT
-> byte-stabil — `Terminal.init()` seedet mit `freshSeed()` (→ `threat`-Jitter in
-> den CRT-Uniforms), die HUD rendert die Wanduhr, die Persona ist zufällig.
-> `--threat 0 --no-hud --noterm` pinnt/versteckt alle drei Quellen (verifiziert:
-> 3× identische Hashes). Alle Golden-Kommandos in diesem Plan tragen diese Flags.
+> **Determinismus-Pins (Befund 2026-07-15):** Der Harness ist ohne sie NICHT byte-stabil — `Terminal.init()` seedet mit `freshSeed()` (→ `threat`-Jitter in den CRT-Uniforms), die HUD rendert die Wanduhr, die Persona ist zufällig. `--threat 0 --no-hud --noterm` pinnt/versteckt alle drei Quellen (verifiziert: 3× identische Hashes). Alle Golden-Kommandos in diesem Plan tragen diese Flags.
 
 ```bash
 bash scripts/build-native-harness.sh --out /tmp/kuro-golden-base --scene terrain --at 8 --seed 1337 --threat 0 --no-hud --noterm
@@ -191,6 +188,7 @@ In `harness/main.swift` nach der Renderer-Erzeugung (Zeile ~180, `renderer = try
 - [ ] **Step 4: Tests + Smoke laufen lassen**
 
 Run: `bash scripts/run-native-tests.sh && bash scripts/smoke-test-native.sh`
+
 Expected: alle `ok - …`-Zeilen, Smoke `rendered … bytes`, Exit 0.
 
 - [ ] **Step 5: Golden-Vergleich — muss pixelidentisch sein**
@@ -393,6 +391,7 @@ Im Abschnitt „## Native builds (`native/`)", macOS-Bullet: nach „Built with 
 - [ ] **Step 5: Bauen + Tests + Golden**
 
 Run: `bash scripts/build-native-app.sh && bash scripts/run-native-tests.sh && bash scripts/smoke-test-native.sh`
+
 Expected: „codesign verify OK", Tests ok, Smoke ok.
 
 Golden (Core unverändert — trotzdem prüfen):
@@ -475,6 +474,7 @@ do {
 - [ ] **Step 2: RED verifizieren**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: FAIL — Compile-Fehler `cannot find 'RenderPolicyInputs' in scope` (der RED-Beweis bei compile-time-typed Sprachen).
 
 - [ ] **Step 3: Implementierung**
@@ -522,6 +522,7 @@ func renderState(_ i: RenderPolicyInputs) -> RenderState {
 - [ ] **Step 4: GREEN verifizieren**
 
 Run: `bash scripts/run-native-tests.sh`
+
 Expected: alle neuen `ok   - policy …`-Zeilen, Exit 0.
 
 - [ ] **Step 5: Commit**
@@ -665,9 +666,7 @@ und im Fenster-Loop nach `win.orderFrontRegardless()`:
                 name: NSWindow.didChangeOcclusionStateNotification, object: win)
 ```
 
-(d) `applyPowerPolicy()` (Zeilen 109–119) komplett ersetzen — die Entscheidung
-kommt jetzt aus der getesteten Core-Tabelle; `hidden` und `frozen` sind auf
-View-Ebene identisch (Link pausiert, letzter Frame bleibt stehen):
+(d) `applyPowerPolicy()` (Zeilen 109–119) komplett ersetzen — die Entscheidung kommt jetzt aus der getesteten Core-Tabelle; `hidden` und `frozen` sind auf View-Ebene identisch (Link pausiert, letzter Frame bleibt stehen):
 
 ```swift
     private func applyPowerPolicy() {
@@ -695,6 +694,7 @@ View-Ebene identisch (Link pausiert, letzter Frame bleibt stehen):
 - [ ] **Step 3: Bauen + Tests**
 
 Run: `bash scripts/build-native-app.sh && bash scripts/run-native-tests.sh && bash scripts/smoke-test-native.sh`
+
 Expected: alles grün. (PowerPolicy liegt in der App-Schicht — die Logik dahinter ist die in Task 4 getestete Tabelle.)
 
 - [ ] **Step 4: Verhaltens-Smoke lokal**
@@ -822,8 +822,7 @@ In `ConfigWindowController.swift`:
                   [lab("Hintergrund:"), wallScalePopup]]), autostartCheck,
 ```
 
-(e) Handler neben `terminalChanged` — eigene Action, denn ein Scale-Wechsel ist
-kein Look-Eingriff (kein `look = "custom"`) und braucht keinen Preview-Rebuild:
+(e) Handler neben `terminalChanged` — eigene Action, denn ein Scale-Wechsel ist kein Look-Eingriff (kein `look = "custom"`) und braucht keinen Preview-Rebuild:
 
 ```swift
     @objc private func wallScaleChanged() {
@@ -837,6 +836,7 @@ kein Look-Eingriff (kein `look = "custom"`) und braucht keinen Preview-Rebuild:
 - [ ] **Step 5: Bauen + Funktionscheck + Messung**
 
 Run: `bash scripts/build-native-app.sh && bash scripts/run-native-tests.sh && bash scripts/smoke-test-native.sh`
+
 Expected: grün. Dann:
 
 ```bash

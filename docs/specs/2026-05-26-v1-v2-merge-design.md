@@ -1,7 +1,9 @@
 # v1/v2-Merge — Build-Variants Refactor
 
 **Datum:** 2026-05-26
+
 **Repos:** `kuro-theme-settings/` (Master, Git) + `kuro2-theme-settings/` (wird absorbiert)
+
 **Strategie:** Build-Variants per env-Var `KURO_THEME=v1|v2`
 
 ## Was ist v1-spezifisch vs v2-spezifisch?

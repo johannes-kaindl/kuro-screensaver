@@ -15,8 +15,11 @@
 ## File Structure
 
 **New (web):** `src/engine/modes/actors.ts` (Actor interface + AntagonistDrone + SupportUnit), `src/engine/modes/combat-director.ts` (CombatDirector).
+
 **New (native):** `Core/Actors.swift` (Actor protocol + AntagonistDrone + SupportUnit), `Core/CombatDirector.swift`.
+
 **Modified (web):** `events/bus.ts` (combat event kinds), `engine/core.ts` (actorsGroup + actors + combat + tick), `controller.ts` (combat-event reactions + lines), `terminal/script-bank.ts` (COMBAT_LINES).
+
 **Modified (native):** `Core/Renderer.swift` (actors + combat + draw/advance + reactions), `Core/Script.swift` (combat lines), `tests/main.swift`.
 
 ---

@@ -850,10 +850,7 @@ In `wallpaper_window.cpp` `#include "wallpaper_options.h"` ergänzen und die `Lo
 
 - [ ] **Step 2: `BuildWallpaperPage` auf den neuen Satz umstellen**
 
-Zeilen 113-117 ersetzen. `WallpaperScale()` (Zeile 100-109) fällt **ersatzlos weg** — der
-Render-Scale kommt jetzt aus dem Wallpaper-Satz, und `LoadWallpaperOptions` erbt einen
-hand-gesetzten `WallpaperScale` einmalig (Task 7). Bliebe der Aufruf stehen, überschriebe
-der Legacy-Key jeden Regler aus dem neuen Tab:
+Zeilen 113-117 ersetzen. `WallpaperScale()` (Zeile 100-109) fällt **ersatzlos weg** — der Render-Scale kommt jetzt aus dem Wallpaper-Satz, und `LoadWallpaperOptions` erbt einen hand-gesetzten `WallpaperScale` einmalig (Task 7). Bliebe der Aufruf stehen, überschriebe der Legacy-Key jeden Regler aus dem neuen Tab:
 
 ```cpp
 // Wallpaper URL: audio forced off (spec §4.1 — the dialog greys the switch out
@@ -866,8 +863,7 @@ std::wstring BuildWallpaperPage(SaverOptions o) {
 }
 ```
 
-Alle Aufrufer von `BuildWallpaperPage(LoadOptions())` auf `BuildWallpaperPage(LoadWallpaperOptions())`
-umstellen. Danach prüfen, dass `WallpaperScale` nirgends mehr referenziert wird:
+Alle Aufrufer von `BuildWallpaperPage(LoadOptions())` auf `BuildWallpaperPage(LoadWallpaperOptions())` umstellen. Danach prüfen, dass `WallpaperScale` nirgends mehr referenziert wird:
 
 ```bash
 grep -rn "WallpaperScale" native/windows/host/src/
@@ -1024,16 +1020,9 @@ git commit -m "feat(windows): additive wp-prefixed query half for the wallpaper 
 
 **Warum (Spec §5.2):** Beide Tabs im selben Dialog. Ein Save darf nur schreiben, was der Dialog geladen hat — kein Read-modify-write über fremde Bereiche (der WMode-Bug aus v0.10).
 
-> **BLOCKER — zuerst lesen.** `ParseSaveMessage` (`options.cpp`, Zweig `if (!flag) return false;`)
-> weist **jeden unbekannten Key ab**; der bestehende Test `reject unknown key` pinnt dieses
-> Verhalten, und es ist richtig so (all-or-nothing). Die Web-Seite sendet seit Commit
-> `3bbccb9` aber `wp*`-Keys, `wpmonitormode` und `wpautostart` mit. **Bis dieser Task
-> fertig ist, schlägt daher JEDER Save fehl** — der Dialog bleibt offen und meldet
-> `saveerror`. Die beiden Hälften müssen zusammen gemerged werden.
+> **BLOCKER — zuerst lesen.** `ParseSaveMessage` (`options.cpp`, Zweig `if (!flag) return false;`) weist **jeden unbekannten Key ab**; der bestehende Test `reject unknown key` pinnt dieses Verhalten, und es ist richtig so (all-or-nothing). Die Web-Seite sendet seit Commit `3bbccb9` aber `wp*`-Keys, `wpmonitormode` und `wpautostart` mit. **Bis dieser Task fertig ist, schlägt daher JEDER Save fehl** — der Dialog bleibt offen und meldet `saveerror`. Die beiden Hälften müssen zusammen gemerged werden.
 >
-> Konsequenz für die Umsetzung: `ParseSaveMessage` muss die `wp`-präfixierten Keys
-> **überspringen** (sie gehören dem Wallpaper-Parser), statt sie abzulehnen — und dabei
-> weiterhin echte Tippfehler ablehnen. Ein Test dafür gehört in diesen Task:
+> Konsequenz für die Umsetzung: `ParseSaveMessage` muss die `wp`-präfixierten Keys **überspringen** (sie gehören dem Wallpaper-Parser), statt sie abzulehnen — und dabei weiterhin echte Tippfehler ablehnen. Ein Test dafür gehört in diesen Task:
 >
 > ```cpp
 > // The dialog sends both halves in one message. The saver parser must skip the
@@ -1047,8 +1036,7 @@ git commit -m "feat(windows): additive wp-prefixed query half for the wallpaper 
 > ExpectTrue(!ParseSaveMessage(L"evil=1", both), "unknown key still rejected");
 > ```
 >
-> „Unbekannter `wp`-Key wird abgelehnt" heißt: gegen dieselbe Feldliste prüfen, die der
-> Wallpaper-Parser kennt — nicht blind alles mit `wp` durchwinken.
+> „Unbekannter `wp`-Key wird abgelehnt" heißt: gegen dieselbe Feldliste prüfen, die der Wallpaper-Parser kennt — nicht blind alles mit `wp` durchwinken.
 
 - [ ] **Step 1: Write the failing test**
 
@@ -1109,8 +1097,7 @@ Und die `WallpaperMonitorMode`-Zeile ergänzen, direkt nach `if (!mode.empty()) 
     if (!wmode.empty()) SaveMonitorMode(true, wmode);
 ```
 
-`wmode` kommt aus derselben Nachricht wie `mode`. `ParseSaveMessage` bekommt dafür einen
-weiteren Out-Parameter — die Signatur in `settings_window.h` wird:
+`wmode` kommt aus derselben Nachricht wie `mode`. `ParseSaveMessage` bekommt dafür einen weiteren Out-Parameter — die Signatur in `settings_window.h` wird:
 
 ```cpp
 // wmode: the wallpaper's global span/per choice, empty when the message does not
@@ -1121,16 +1108,9 @@ bool ParseSaveMessage(const std::wstring& body, SaverOptions& o,
                       std::wstring* wmode);
 ```
 
-Im Rumpf, an der Stelle, die heute `mode` liest (`grep -n "L\"mode\"" native/windows/host/src/settings_window.cpp`),
-denselben Zweig für den Key **`wpmonitormode`** ergänzen. Alle bestehenden Aufrufer um
-`, &wmode` erweitern.
+Im Rumpf, an der Stelle, die heute `mode` liest (`grep -n "L\"mode\"" native/windows/host/src/settings_window.cpp`), denselben Zweig für den Key **`wpmonitormode`** ergänzen. Alle bestehenden Aufrufer um `, &wmode` erweitern.
 
-> **Korrektur 2026-07-16:** Frühere Fassungen dieses Plans schrieben hier `wmonitormode`
-> und widersprachen damit der eigenen Global Constraint („Präfix ist `wp`, nicht `w`" —
-> weil `WMode`/`WScene`/`WPreset` bereits das Monitor-Trio bedeuten). Der Web-Task hat
-> den Widerspruch gemeldet statt zu raten, und die Web-Seite emittiert nach der
-> Korrektur `wpmonitormode`. **Beide Seiten müssen denselben Namen tragen** — sonst
-> kommt die Span/Per-Wahl des Wallpapers nie an.
+> **Korrektur 2026-07-16:** Frühere Fassungen dieses Plans schrieben hier `wmonitormode` und widersprachen damit der eigenen Global Constraint („Präfix ist `wp`, nicht `w`" — weil `WMode`/`WScene`/`WPreset` bereits das Monitor-Trio bedeuten). Der Web-Task hat den Widerspruch gemeldet statt zu raten, und die Web-Seite emittiert nach der Korrektur `wpmonitormode`. **Beide Seiten müssen denselben Namen tragen** — sonst kommt die Span/Per-Wahl des Wallpapers nie an.
 
 - [ ] **Step 5: Query-Bau erweitert**
 
@@ -1151,13 +1131,10 @@ Zeile 154: `L"Kuro Screensaver"` → `L"Kuro"`. Der Dialog bedient jetzt beides.
 
 - [ ] **Step 6b: Autostart-Häkchen bedienen**
 
-Der Autostart-Schalter im Wallpaper-Tab (Task 11) hatte keinen Kontrakt — die Web-Seite hat
-sich einen definiert, den der Host jetzt erfüllen muss, sonst ist das Häkchen eine Attrappe:
+Der Autostart-Schalter im Wallpaper-Tab (Task 11) hatte keinen Kontrakt — die Web-Seite hat sich einen definiert, den der Host jetzt erfüllen muss, sonst ist das Häkchen eine Attrappe:
 
-- **Query:** `&wpautostart=on|off` anhängen. Der Zustand kommt aus dem Run-Key, nicht aus der
-  Registry-Optionsliste — es ist eine Windows-Einstellung, keine Engine-Einstellung.
-- **Nachricht:** `autostart:on` / `autostart:off` in `HandleWebMessage` behandeln, VOR dem
-  `save:`-Zweig. Sofort wirksam (wie der Tray-Schalter), nicht erst beim Speichern.
+- **Query:** `&wpautostart=on|off` anhängen. Der Zustand kommt aus dem Run-Key, nicht aus der Registry-Optionsliste — es ist eine Windows-Einstellung, keine Engine-Einstellung.
+- **Nachricht:** `autostart:on` / `autostart:off` in `HandleWebMessage` behandeln, VOR dem `save:`-Zweig. Sofort wirksam (wie der Tray-Schalter), nicht erst beim Speichern.
 
 ```cpp
     // Its own message rather than a save key, on purpose: the host rejects
@@ -1170,9 +1147,7 @@ sich einen definiert, den der Host jetzt erfüllen muss, sonst ist das Häkchen 
     }
 ```
 
-`SetAutostartEnabled(bool)` in `tray.h` exportieren — `ToggleAutostart()` in `tray.cpp` wird
-darauf umgebaut (`SetAutostartEnabled(!AutostartEnabled())`), damit der Run-Key-Pfad an EINER
-Stelle lebt und Tray und Dialog nicht auseinanderlaufen können.
+`SetAutostartEnabled(bool)` in `tray.h` exportieren — `ToggleAutostart()` in `tray.cpp` wird darauf umgebaut (`SetAutostartEnabled(!AutostartEnabled())`), damit der Run-Key-Pfad an EINER Stelle lebt und Tray und Dialog nicht auseinanderlaufen können.
 
 - [ ] **Step 7: Run test to verify it passes**
 
@@ -1200,21 +1175,11 @@ git commit -m "feat(windows): dialog carries both option sets, saves them apart"
 - Consumes: `LoadMonitorConfig`/`SaveMonitorConfig` mit dem W-Trio (bestehend, `monitors.h`)
 - Produces: Query-Keys `m<N>wmode`, `m<N>wscene`, `m<N>wpreset`; `MonitorEntry` um `wmode`/`wscene`/`wpreset` erweitert
 
-**Warum:** Task 11 hat die Per-Monitor-Karten im Wallpaper-Tab **ausgeblendet**, weil kein
-Query-Key das W-Trio transportiert — die Karten hätten sonst still die Saver-Werte verstellt.
-Das war richtig, lässt aber Johannes' ausdrücklichen Wunsch (Multi-Monitor im Wallpaper-Tab)
-halb erfüllt: Span/Per geht, die Je-Monitor-Zuordnung nicht. Das W-Trio existiert seit v0.10
-in der Registry und ist bis heute **aus keiner UI erreichbar**.
+**Warum:** Task 11 hat die Per-Monitor-Karten im Wallpaper-Tab **ausgeblendet**, weil kein Query-Key das W-Trio transportiert — die Karten hätten sonst still die Saver-Werte verstellt. Das war richtig, lässt aber Johannes' ausdrücklichen Wunsch (Multi-Monitor im Wallpaper-Tab) halb erfüllt: Span/Per geht, die Je-Monitor-Zuordnung nicht. Das W-Trio existiert seit v0.10 in der Registry und ist bis heute **aus keiner UI erreichbar**.
 
-> **Die Sentinel-Falle — der Grund, warum dieser Task heikel ist.** `wmode = ""` heißt
-> „nie gesetzt", und die Abwesenheit bedeutet **nicht** `off`, sondern „Hauptmonitor an,
-> übrige aus" (`monitors.h`). Genau das Materialisieren dieser Abwesenheit als `off` hat
-> in v0.10 das Wallpaper dauerhaft schwarz geschaltet (LESSONS 2026-07-16).
+> **Die Sentinel-Falle — der Grund, warum dieser Task heikel ist.** `wmode = ""` heißt „nie gesetzt", und die Abwesenheit bedeutet **nicht** `off`, sondern „Hauptmonitor an, übrige aus" (`monitors.h`). Genau das Materialisieren dieser Abwesenheit als `off` hat in v0.10 das Wallpaper dauerhaft schwarz geschaltet (LESSONS 2026-07-16).
 >
-> Sobald der Wallpaper-Tab die Karten anzeigt, MUSS er dieselbe Regel rendern, die der
-> Wallpaper-Host anwendet — sonst zeigt die UI `off`, der Nutzer speichert arglos, und der
-> Bug ist zurück. Die Regel gehört an EINE Stelle: der Host löst sie beim Query-Bau auf
-> und sendet den **effektiven** Wert. Die UI rät nie.
+> Sobald der Wallpaper-Tab die Karten anzeigt, MUSS er dieselbe Regel rendern, die der Wallpaper-Host anwendet — sonst zeigt die UI `off`, der Nutzer speichert arglos, und der Bug ist zurück. Die Regel gehört an EINE Stelle: der Host löst sie beim Query-Bau auf und sendet den **effektiven** Wert. Die UI rät nie.
 
 - [ ] **Step 1: Write the failing test (C++)**
 
@@ -1261,8 +1226,7 @@ std::wstring EffectiveWallpaperMode(const std::wstring& wmode, bool isPrimary) {
 
 - [ ] **Step 4: Query trägt das W-Trio**
 
-An der Stelle, die die `m<N>…`-Keys baut (`grep -n "m\" + std::to_wstring" native/windows/host/src/settings_window.cpp`),
-pro Monitor zusätzlich anhängen — den Sentinel dabei über `EffectiveWallpaperMode` auflösen:
+An der Stelle, die die `m<N>…`-Keys baut (`grep -n "m\" + std::to_wstring" native/windows/host/src/settings_window.cpp`), pro Monitor zusätzlich anhängen — den Sentinel dabei über `EffectiveWallpaperMode` auflösen:
 
 ```cpp
         // Effective, not raw: see EffectiveWallpaperMode. The UI must never see
@@ -1275,9 +1239,7 @@ pro Monitor zusätzlich anhängen — den Sentinel dabei über `EffectiveWallpap
 
 - [ ] **Step 5: ParseSaveMessage liest das Trio**
 
-`MonitorSave` (`options.h`) um `wmode, wscene, wpreset` erweitern. In `ParseSaveMessage` die
-Zweige für `m<N>wmode`/`m<N>wscene`/`m<N>wpreset` ergänzen — `wmode` gegen dieselbe
-Whitelist wie `mode` prüfen (`on|off|random|scene`).
+`MonitorSave` (`options.h`) um `wmode, wscene, wpreset` erweitern. In `ParseSaveMessage` die Zweige für `m<N>wmode`/`m<N>wscene`/`m<N>wpreset` ergänzen — `wmode` gegen dieselbe Whitelist wie `mode` prüfen (`on|off|random|scene`).
 
 - [ ] **Step 6: Speichern**
 
@@ -1302,11 +1264,7 @@ In `HandleWebMessage`, im Monitor-Loop, das Trio mitschreiben:
 
 - [ ] **Step 7: Web-Seite zeigt die Karten**
 
-`MonitorEntry` in `form-state.ts` um `wmode`/`wscene`/`wpreset` erweitern, aus
-`m<N>wmode` usw. lesen, und in `main.ts` die im Wallpaper-Tab ausgeblendeten Karten wieder
-einblenden — im Wallpaper-Tab an das W-Trio gebunden, im Saver-Tab wie bisher. Den
-Platzhalter-Hinweis („Je-Monitor-Zuordnung: derzeit nur für den Screensaver einstellbar")
-entfernen. `buildSaveMessage` sendet die drei Keys pro Monitor mit.
+`MonitorEntry` in `form-state.ts` um `wmode`/`wscene`/`wpreset` erweitern, aus `m<N>wmode` usw. lesen, und in `main.ts` die im Wallpaper-Tab ausgeblendeten Karten wieder einblenden — im Wallpaper-Tab an das W-Trio gebunden, im Saver-Tab wie bisher. Den Platzhalter-Hinweis („Je-Monitor-Zuordnung: derzeit nur für den Screensaver einstellbar") entfernen. `buildSaveMessage` sendet die drei Keys pro Monitor mit.
 
 - [ ] **Step 8: Tests beidseitig**
 
@@ -1425,8 +1383,7 @@ export function serializeBothSets(saver: SettingsFormState, wallpaper: SettingsF
 }
 ```
 
-(`serializeForm` ist der bestehende Serialisierer — den exakten Namen mit
-`grep -n "export function serialize" src/settings/form-state.ts` gegenprüfen und übernehmen.)
+(`serializeForm` ist der bestehende Serialisierer — den exakten Namen mit `grep -n "export function serialize" src/settings/form-state.ts` gegenprüfen und übernehmen.)
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -1505,9 +1462,7 @@ void ReloadWallpaper();
 
 - [ ] **Step 2: Implementieren**
 
-`wallpaper_window.cpp` hält bereits `std::vector<WallpaperWindow*> g_windows` (Zeile 59) mit
-je einem `ICoreWebView2* webview`. `BuildWallpaperPage()` (Zeile 113) baut die Seite. Nach
-`SetWallpaperPaused` einfügen:
+`wallpaper_window.cpp` hält bereits `std::vector<WallpaperWindow*> g_windows` (Zeile 59) mit je einem `ICoreWebView2* webview`. `BuildWallpaperPage()` (Zeile 113) baut die Seite. Nach `SetWallpaperPaused` einfügen:
 
 ```cpp
 void ReloadWallpaper() {
@@ -1521,14 +1476,9 @@ void ReloadWallpaper() {
 }
 ```
 
-**Achtung — `BuildWallpaperPage` muss zuerst auf den neuen Satz umgestellt sein (Task 8):**
-Es liest heute den Saver-Satz und ersetzt `scale` durch `WallpaperScale()`. Nach Task 8
-kommen beide aus `LoadWallpaperOptions()`, und `WallpaperScale()` entfällt ersatzlos —
-sonst überschreibt der Legacy-Key den Regler aus dem neuen Tab.
+**Achtung — `BuildWallpaperPage` muss zuerst auf den neuen Satz umgestellt sein (Task 8):** Es liest heute den Saver-Satz und ersetzt `scale` durch `WallpaperScale()`. Nach Task 8 kommen beide aus `LoadWallpaperOptions()`, und `WallpaperScale()` entfällt ersatzlos — sonst überschreibt der Legacy-Key den Regler aus dem neuen Tab.
 
-`Navigate` will dieselbe URL-Form wie beim Start. Prüfen, wie `CreateWebView` (Zeile 254)
-den `page`-Parameter zu einer vollen URL macht (`grep -n "kuro.local\|Navigate" native/windows/host/src/webview_host.cpp`),
-und hier exakt dieselbe Form verwenden.
+`Navigate` will dieselbe URL-Form wie beim Start. Prüfen, wie `CreateWebView` (Zeile 254) den `page`-Parameter zu einer vollen URL macht (`grep -n "kuro.local\|Navigate" native/windows/host/src/webview_host.cpp`), und hier exakt dieselbe Form verwenden.
 
 - [ ] **Step 3: Nach dem Save aufrufen**
 
